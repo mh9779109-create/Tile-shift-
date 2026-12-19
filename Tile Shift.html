@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tile Shift</title>
+<meta name="claude:search" content="Tile Shift is a sliding number puzzle game with a main menu, 12 levels that unlock as you play, star ratings, pause screen and settings. Slide tiles into order on 3×3, 4×4 and 5×5 boards. Choose color themes, light or dark mode, sound and vibration. Similar to the classic 15 puzzle.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f4ef;--bg2:#ebe5d8;--card:#fff;--ink:#22201c;--mut:#7a746a;--tile:#fff;--tile2:#ddd6c8;--veil:rgba(246,244,239,.95);--acc:#e0603a;--acc2:#ff9a5c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1a20;--bg2:#0f0e12;--card:#2a2831;--ink:#f1eee8;--mut:#9a95a0;--tile:#3b3844;--tile2:#17161b;--veil:rgba(15,14,18,.95);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1a20;--bg2:#0f0e12;--card:#2a2831;--ink:#f1eee8;--mut:#9a95a0;--tile:#3b3844;--tile2:#17161b;--veil:rgba(15,14,18,.95);color-scheme:dark}
+:root[data-pal="1"]{--acc:#2f7fe0;--acc2:#5fd0f0}
+:root[data-pal="2"]{--acc:#2fa866;--acc2:#8fdc5a}
+:root[data-pal="3"]{--acc:#8a4fe0;--acc2:#e05fc0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:linear-gradient(var(--bg),var(--bg2));color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{position:relative;height:100%}
+.scr{position:absolute;top:0;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;display:none;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:18px}
+.scr.on{display:flex;animation:in .25s ease}
+.scr.st{justify-content:flex-start;padding-top:22px}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.btn{width:100%;max-width:300px;border:0;border-radius:16px;padding:15px;font-size:18px;font-weight:700;color:var(--ink);background:var(--card);box-shadow:0 3px 0 rgba(0,0,0,.15);cursor:pointer}
+.btn.p{background:linear-gradient(160deg,var(--acc2),var(--acc));color:#fff}
+.btn:active,.ic:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.btn small{display:block;font-weight:500;font-size:12px;opacity:.85}
+.title{margin:0;text-align:center;font-size:56px;line-height:.95;letter-spacing:-1px;font-weight:900}
+.title span{background:linear-gradient(90deg,var(--acc2),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo{display:grid;grid-template-columns:repeat(3,48px);gap:6px;margin-bottom:6px}
+.logo i{height:48px;border-radius:12px;display:grid;place-items:center;font:700 22px system-ui;color:#fff;background:linear-gradient(150deg,var(--acc2),var(--acc));box-shadow:0 3px 0 rgba(0,0,0,.2);animation:bob 2.2s ease-in-out infinite}
+.logo i.e{background:none;box-shadow:none}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.hd{width:100%;display:flex;align-items:center;gap:12px}
+.hd h2{margin:0;font-size:24px;flex:1}
+.ic{width:44px;height:44px;border:0;border-radius:14px;background:var(--card);color:var(--ink);font-size:20px;box-shadow:0 3px 0 rgba(0,0,0,.15);cursor:pointer}
+.stats{display:flex;gap:10px;width:100%}
+.stat{flex:1;background:var(--card);border-radius:14px;padding:9px 6px;text-align:center}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.07em}
+#board{position:relative;width:100%;aspect-ratio:1;background:var(--tile2);border-radius:18px;touch-action:manipulation}
+.t{position:absolute;left:0;top:0}
+.anim .t{transition:transform .14s ease}
+.t button{position:absolute;inset:3px;border:0;border-radius:12px;background:var(--tile);color:var(--ink);font-weight:800;font-size:clamp(20px,8vw,34px);box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer}
+.t.ok button{background:linear-gradient(150deg,var(--acc2),var(--acc));color:#fff}
+.t button:active{transform:scale(.94)}
+#pause,#win{position:absolute;inset:0;background:var(--veil);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;z-index:5;overflow:hidden;text-align:center}
+#pause h2,#win h2{margin:0;font-size:34px}
+#win h2{color:var(--acc)}
+#ws{font-size:46px;color:#f5b301;letter-spacing:6px}
+#wt{margin:0;color:var(--mut)}
+.cf{position:absolute;top:-16px;width:8px;height:14px;border-radius:2px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+#lg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+.lc{background:var(--card);border:0;border-radius:16px;padding:12px 4px;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.15);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.lc b{font-size:26px}.lc small{color:var(--mut);font-size:12px}
+.lc em{font-style:normal;color:#f5b301;font-size:14px;letter-spacing:2px}
+.lc.lock{opacity:.45}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:var(--card);border-radius:14px;padding:12px 14px}
+.tg{width:52px;height:30px;border-radius:15px;border:0;background:var(--tile2);position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.tg.on{background:var(--acc)}.tg.on::after{left:25px}
+.seg{display:flex;background:var(--tile2);border-radius:10px;padding:3px;gap:3px}
+.seg button{border:0;background:none;color:var(--mut);padding:6px 10px;border-radius:8px;font-weight:600}
+.seg button.on{background:var(--acc);color:#fff}
+.sw{width:32px;height:32px;border-radius:50%;border:3px solid transparent}
+.sw.on{border-color:var(--ink)}
+.how{width:100%;color:var(--mut);margin:0;padding-left:20px}
+.how li{margin-bottom:10px}.how b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="app">
+<section class="scr on" id="menu">
+  <div class="logo" id="logo"></div>
+  <h1 class="title">TILE<br><span>SHIFT</span></h1>
+  <button class="btn p" id="cont" hidden>Continue<small id="cs"></small></button>
+  <button class="btn p" data-go="levels">New Game</button>
+  <button class="btn" data-go="settings">Settings</button>
+  <button class="btn" data-go="how">How to Play</button>
+</section>
+
+<section class="scr st" id="levels">
+  <div class="hd"><button class="ic bk">←</button><h2>Choose a level</h2></div>
+  <div id="lg"></div>
+</section>
+
+<section class="scr st" id="settings">
+  <div class="hd"><button class="ic bk">←</button><h2>Settings</h2></div>
+  <div class="row2">Sound<button class="tg" data-k="snd"></button></div>
+  <div class="row2">Vibration<button class="tg" data-k="vib"></button></div>
+  <div class="row2">Theme<div class="seg" id="theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+  <div class="row2">Colors
+    <button class="sw" data-v="0" style="background:linear-gradient(135deg,#ff9a5c,#e0603a)"></button>
+    <button class="sw" data-v="1" style="background:linear-gradient(135deg,#5fd0f0,#2f7fe0)"></button>
+    <button class="sw" data-v="2" style="background:linear-gradient(135deg,#8fdc5a,#2fa866)"></button>
+    <button class="sw" data-v="3" style="background:linear-gradient(135deg,#e05fc0,#8a4fe0)"></button>
+  </div>
+  <button class="btn" id="reset" style="margin-top:8px">Reset progress</button>
+</section>
+
+<section class="scr st" id="how">
+  <div class="hd"><button class="ic bk">←</button><h2>How to play</h2></div>
+  <ol class="how">
+    <li><b>Slide the tiles.</b> Tap a tile in line with the empty gap and it slides over.</li>
+    <li><b>Put them in order.</b> Arrange numbers from 1 upward, left to right, top to bottom. Tiles in the right place light up.</li>
+    <li><b>Earn stars.</b> Fewer moves means more stars. Finish a level to unlock the next one.</li>
+  </ol>
+</section>
+
+<section class="scr" id="game">
+  <div class="hd"><button class="ic" id="pb">⏸</button><h2 id="lvl" style="text-align:center">Level 1</h2><button class="ic" id="rb">↻</button></div>
+  <div class="stats">
+    <div class="stat"><b id="m">0</b><span>Moves</span></div>
+    <div class="stat"><b id="s">0:00</b><span>Time</span></div>
+    <div class="stat"><b id="goal">0</b><span>★★★ in</span></div>
+  </div>
+  <div id="board" style="margin-top:6px"></div>
+  <div id="pause" hidden>
+    <h2>Paused</h2>
+    <button class="btn p" id="resume">Resume</button>
+    <button class="btn" id="restart">Restart</button>
+    <button class="btn" id="pset">Settings</button>
+    <button class="btn" id="plv">Levels</button>
+    <button class="btn" id="pmenu">Main menu</button>
+  </div>
+  <div id="win" hidden>
+    <h2>Level complete!</h2>
+    <div id="ws"></div><p id="wt"></p>
+    <button class="btn p" id="next">Next level</button>
+    <button class="btn" id="replay">Play again</button>
+    <button class="btn" id="wlv">Levels</button>
+  </div>
+</section>
+</div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],R=document.documentElement;
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const rm=k=>{try{localStorage.removeItem(k)}catch(e){}};
+let S=Object.assign({snd:1,vib:1,theme:'auto',pal:0},ld('ts_set',{})),P=ld('ts_prog',{stars:[]});
+const LV=Array.from({length:12},(_,i)=>{const n=3+(i/4|0),d=n*n*(2+3*(i%4));return{n,d,par:Math.round(d*.7)}});
+let ac;
+function beep(f,d=.08,v=.07){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
+const buzz=p=>{if(S.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
+function applySet(){
+  if(S.theme==='auto')R.removeAttribute('data-theme');else R.setAttribute('data-theme',S.theme);
+  R.dataset.pal=S.pal;
+  $$('.tg').forEach(b=>b.classList.toggle('on',!!S[b.dataset.k]));
+  $$('#theme button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.theme));
+  $$('.sw').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.pal));
+  sv('ts_set',S);
+}
+let H=[];
+function go(id,push=true){
+  const cur=$('.scr.on');if(push&&cur&&cur.id!==id)H.push(cur.id);
+  $$('.scr').forEach(e=>e.classList.toggle('on',e.id===id));
+  if(id==='menu'){H=[];drawMenu()}
+  if(id==='levels')drawLevels();
+}
+function drawMenu(){const s=ld('ts_save',null);$('#cont').hidden=!s;if(s)$('#cs').textContent='Level '+(s.lv+1)+' · '+s.moves+' moves'}
+const unlocked=i=>i===0||P.stars[i-1]>0;
+function drawLevels(){
+  $('#lg').innerHTML=LV.map((l,i)=>{const st=P.stars[i]||0;
+    return unlocked(i)?`<button class="lc" data-i="${i}"><b>${i+1}</b><small>${l.n}×${l.n}</small><em>${'★'.repeat(st)}${'☆'.repeat(3-st)}</em></button>`
+    :`<button class="lc lock" disabled><b>🔒</b><small>${l.n}×${l.n}</small></button>`}).join('');
+}
+let lv=0,N=3,t=[],els=[],moves=0,secs=0,iv=null,state='idle';
+const board=$('#board'),fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const goal=()=>Math.round(LV[lv].par*1.2),starsFor=m=>m<=goal()?3:m<=LV[lv].par*2?2:1;
+const solved=()=>t.every((v,i)=>i===N*N-1?v===0:v===i+1);
+const stopT=()=>{clearInterval(iv);iv=null},startT=()=>{if(!iv)iv=setInterval(()=>{secs++;show()},1000)};
+const persist=()=>sv('ts_save',{lv,t,moves,secs});
+function show(){$('#m').textContent=moves;$('#s').textContent=fmt(secs)}
+function place(){
+  t.forEach((v,i)=>{if(v){const e=els[v];e.style.transform=`translate(${i%N*100}%,${(i/N|0)*100}%)`;e.classList.toggle('ok',v===i+1)}});
+  show();
+}
+function build(){
+  board.classList.remove('anim');board.innerHTML='';els=[];
+  for(let v=1;v<N*N;v++){
+    const d=document.createElement('div'),b=document.createElement('button');
+    d.className='t';d.style.width=d.style.height=100/N+'%';
+    b.textContent=v;b.onclick=()=>tap(v);d.appendChild(b);board.appendChild(d);els[v]=d;
+  }
+}
+function scramble(d){
+  t=[...Array(N*N).keys()].slice(1).concat(0);
+  let b=N*N-1,last=-1;
+  for(let k=0;k<d;k++){
+    const r=b/N|0,c=b%N,nb=[];
+    if(r>0)nb.push(b-N);if(r<N-1)nb.push(b+N);if(c>0)nb.push(b-1);if(c<N-1)nb.push(b+1);
+    const o=nb.filter(x=>x!==last),x=o[Math.random()*o.length|0];
+    t[b]=t[x];t[x]=0;last=b;b=x;
+  }
+  if(solved())scramble(d);
+}
+function startLevel(i,saved){
+  lv=i;N=LV[i].n;stopT();build();
+  if(saved){t=saved.t;moves=saved.moves;secs=saved.secs}else{moves=0;secs=0;scramble(LV[i].d)}
+  state='play';$('#win').hidden=$('#pause').hidden=true;
+  $('#lvl').textContent='Level '+(i+1);$('#goal').textContent=goal();
+  place();go('game',false);H=['menu'];persist();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>board.classList.add('anim')));
+  if(moves>0)startT();
+}
+function tap(v){
+  if(state!=='play')return;
+  const i=t.indexOf(v),b=t.indexOf(0),sr=(i/N|0)===(b/N|0),sc=i%N===b%N;
+  if(!sr&&!sc)return;
+  const d=sr?(i<b?1:-1):(i<b?N:-N);
+  for(let k=b;k!==i;k-=d)t[k]=t[k-d];
+  t[i]=0;moves++;startT();place();persist();
+  beep(380+(moves%5)*40,.05);buzz(8);
+  if(solved())finish();
+}
+function finish(){
+  stopT();state='won';const st=starsFor(moves);
+  P.stars[lv]=Math.max(P.stars[lv]||0,st);sv('ts_prog',P);rm('ts_save');
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,.09),i*120));buzz([30,40,60]);
+  setTimeout(()=>{
+    $('#ws').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+    $('#wt').textContent=moves+' moves · '+fmt(secs);
+    $('#next').hidden=lv>=LV.length-1;
+    $$('.cf').forEach(e=>e.remove());
+    for(let i=0;i<32;i++){const c=document.createElement('i');c.className='cf';
+      c.style.cssText=`left:${Math.random()*100}%;background:hsl(${Math.random()*360} 85% 60%);animation-delay:${Math.random()*.8}s;animation-duration:${1.8+Math.random()*1.5}s`;
+      $('#win').appendChild(c)}
+    $('#win').hidden=false;
+  },400);
+}
+function pause(){if(state!=='play')return;state='paused';stopT();persist();$('#pause').hidden=false}
+function resume(){$('#pause').hidden=true;state='play';if(moves>0)startT()}
+function toLevels(){stopT();state='idle';$('#pause').hidden=$('#win').hidden=true;go('levels',false);H=['menu']}
+window.goBack=()=>{
+  if(!$('#win').hidden){toLevels();return true}
+  if(!$('#pause').hidden){resume();return true}
+  const cur=$('.scr.on').id;
+  if(cur==='game'){pause();return true}
+  if(cur!=='menu'){go(H.pop()||'menu',false);return true}
+  return false;
+};
+$$('[data-go]').forEach(b=>b.onclick=()=>{beep(500,.05);go(b.dataset.go)});
+$$('.bk').forEach(b=>b.onclick=()=>window.goBack());
+$('#cont').onclick=()=>{const s=ld('ts_save',null);if(s)startLevel(s.lv,s)};
+$('#lg').onclick=e=>{const b=e.target.closest('.lc[data-i]');if(b){beep(500,.05);startLevel(+b.dataset.i)}};
+$('#pb').onclick=pause;$('#rb').onclick=()=>startLevel(lv);
+$('#resume').onclick=resume;$('#restart').onclick=()=>startLevel(lv);
+$('#pset').onclick=()=>go('settings');$('#plv').onclick=toLevels;
+$('#pmenu').onclick=()=>{stopT();state='idle';$('#pause').hidden=true;go('menu')};
+$('#next').onclick=()=>startLevel(lv+1);$('#replay').onclick=()=>startLevel(lv);$('#wlv').onclick=toLevels;
+$('#settings').addEventListener('click',e=>{
+  const b=e.target.closest('[data-k],#theme button,.sw');if(!b)return;
+  if(b.dataset.k)S[b.dataset.k]=S[b.dataset.k]?0:1;
+  else if(b.closest('#theme'))S.theme=b.dataset.v;else S.pal=+b.dataset.v;
+  applySet();beep(600,.05);
+});
+$('#reset').onclick=function(){
+  const r=()=>{delete this.dataset.c;this.textContent='Reset progress'};
+  if(this.dataset.c){P={stars:[]};sv('ts_prog',P);rm('ts_save');this.textContent='Progress reset';setTimeout(r,1500)}
+  else{this.dataset.c=1;this.textContent='Tap again to confirm';setTimeout(r,2500)}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+$('#logo').innerHTML=[1,2,3,4,5,6,7,8,0].map((v,i)=>v?`<i style="animation-delay:${i*.15}s">${v}</i>`:'<i class="e"></i>').join('');
+applySet();drawMenu();
+</script>
+</body>
+</html>
